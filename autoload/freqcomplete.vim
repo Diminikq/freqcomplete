@@ -12,3 +12,15 @@ let s:freqs_file = expand(get(g:, 'freqcomplete_freqs', s:default_freqs_file))
 
 let s:words = []
 let s:freqs = {}
+
+function! s:LoadWords() abort
+	if empty(s:words) && filereadable(s:dict_file)
+		let s:words = sort(readfile(s:dict_file))
+	endif
+
+	if empty(s:freqs) && filereadable(s:freqs_file)
+		let l:lines = readfile(s:freqs_file)
+		let l:json_string = join(l:lines, "\n") 
+		let s:freqs = json_decode(l:json_string)
+	endif
+endfunction
