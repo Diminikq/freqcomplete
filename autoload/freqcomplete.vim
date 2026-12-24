@@ -14,13 +14,33 @@ let s:words = []
 let s:freqs = {}
 
 function! s:LoadWords() abort
+	" if not loaded and readable, load words
 	if empty(s:words) && filereadable(s:dict_file)
 		let s:words = sort(readfile(s:dict_file))
 	endif
 
+	" if not loaded and readable, load frequencies from JSON
 	if empty(s:freqs) && filereadable(s:freqs_file)
 		let l:lines = readfile(s:freqs_file)
 		let l:json_string = join(l:lines, "\n") 
 		let s:freqs = json_decode(l:json_string)
 	endif
 endfunction
+
+function! s:SaveFreqs() abort
+	" safeguard against empty path
+	if empty(s:freqs_file)
+		return
+	endif
+	
+	" create the directory if not present
+	let l:dir = fnamemodify(s:freqs_file, ':h')
+	if !isdirectory(l:dir)
+		call mkdir(l:dir, 'p')
+	endif
+
+	" write to JSON
+	let l:json_string = json_encode(s:freqs)
+	call writefile([l:json_string], s:freqs_file)
+endfunction
+
