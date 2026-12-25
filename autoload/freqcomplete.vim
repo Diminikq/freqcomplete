@@ -122,3 +122,38 @@ function! s:GetTopMatches(prefix) abort
 	return s:last_matches[: s:max_suggestions - 1]
 endfunction
 
+function! s:ShowSuggestions() abort
+	if pumvisible() && complete_info(['selected']).selected != -1
+		return
+	endif
+
+	let l:before = strpart(getline('.'), 0, col('.') - 1)
+	let l:prefix = matchstr(l:before, '\a\+$')
+	if strlen(l:prefix) < 2
+		return
+	endif
+
+	let l:matches = s:GetTopMatches(tolower(l:prefix))
+	let l:items = map(copy(l:matches), 'l:prefix . strpart(v:val, strlen(l:prefix))')
+
+	call complete(col('.') - strlen(l:prefix), l:items)
+endfunction
+
+function! freqcomplete#enable() abort
+	augroup freqcomplete_buff
+		autocmd! * <buffer>
+		autocmd InsertCharPre <buffer> if v:char !~# '\k' | call s:CountWord() | endif
+		autocmd InsertLeavePre <buffer> call s:CountWord()
+		autocmd TextChangedI, TextChangedP <buffer> call s:ShowSuggestions()
+	augroup END
+
+	setlocal completeopt=menu,menuone,noinsert,noselect
+	setlocal shortmess+=c
+endfunction
+
+augroup freqcomplete
+	autocmd!
+	autocmd VimLeavePre * if !empty(s:counts) | call s:SaveCounts() | endif
+augroup END
+
+call s:Init()
