@@ -78,6 +78,7 @@ function! s:Record(word) abort
 		call insert(s:words, a:word, s:LowerBound(s:words, a:word))
 	endif
 	let s:counts[a:word] = get(s:counts, a:word, 0) + 1
+	let s:last_prefix = '' " reset prefix
 endfunction
 
 function! s:LowerBound(list, target) abort
@@ -93,5 +94,32 @@ function! s:LowerBound(list, target) abort
 	endwhile
 
 	return l:lo
+endfunction
+
+function! s:CompareCounts(a, b) abort
+	return s:counts[a:a] - s:counts[a:b]
+endfunction
+
+function! s:GetTopMatches(prefix) abort
+	if empty(s:words) || strlen(a:prefix) < 2
+		return []
+	endif
+
+	if a:prefix ==# s:last_prefix
+		return s:last_results
+	endif
+	
+	let l:start = s:LowerBound(s:words, a:prefix)
+	let l:end = s:LowerBound(s:words, a:prefix . '~')
+	let l:matches = (l:start < l:end) ? s:words[l:start : l:end - 1] : []
+
+	call filter(l:matches, 's:counts[v:val] => s:min_count')
+	call sort(l:matches, function('s:CompareCounts'))
+
+	let l:top = l:sorted[: s:max_suggestions - 1]
+
+	let s:last_prefix = a:prefix
+	let s:last_results = l:top
+	return s:last_results
 endfunction
 
