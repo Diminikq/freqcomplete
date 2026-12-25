@@ -13,6 +13,9 @@ let s:counts_file = expand(get(g:, 'freqcomplete_counts', s:default_counts_file)
 let s:words = []
 let s:counts = {}
 
+let s:last_prefix = ''
+let s:last_results = []
+
 function! s:LoadCounts() abort
 	" if not loaded and readable, load counts from JSON
 	if empty(s:counts) && filereadable(s:counts_file)
@@ -54,9 +57,41 @@ endfunction
 
 function! s:Init() abort
 	call s:LoadCounts()
+	" seed if counts is empty
 	if empty(s:counts_file)
 		call s:SeedCounts()
 	endif
 	let s:words = sort(keys(s:counts))
+endfunction
+
+function! s:CountWord() abort
+	let l:before = strpart(getline('.'), 0, col('.') - 1)
+	let l:word = matchstr(l:before, '\k\+$')
+
+	if l:word =~# '^\a\{2,}$'
+		call s:Record(l:word)
+	endif
+endfunction
+
+function! s:Record(word) abort
+	if !has_key(s:counts, a:word)
+		call insert(s:words, a:word, s:LowerBound(s:words, a:word))
+	endif
+	let s:counts[a:word] = get(s:counts, a:word, 0) + 1
+endfunction
+
+function! s:LowerBound(list, target) abort
+	let l:lo = 0
+	let l:hi = len(a:list)
+	while l:lo < l:hi
+		let l:mid = l:lo + (l:hi - l:lo) / 2
+		if a:list[l:mid] <# a:target
+			let l:lo = l:mid + 1
+		else
+			let l:hi = l:mid	
+		endif
+	endwhile
+
+	return l:lo
 endfunction
 
