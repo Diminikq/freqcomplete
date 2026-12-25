@@ -14,7 +14,7 @@ let s:words = []
 let s:counts = {}
 
 let s:last_prefix = ''
-let s:last_results = []
+let s:last_matches = []
 
 function! s:LoadCounts() abort
 	" if not loaded and readable, load counts from JSON
@@ -105,21 +105,20 @@ function! s:GetTopMatches(prefix) abort
 		return []
 	endif
 
-	if a:prefix ==# s:last_prefix
-		return s:last_results
+	if !empty(s:last_prefix) && stridx(a:prefix, s:last_prefix) == 0
+		if a:prefix !=# s:last_prefix
+			call filter(s:last_matches, 'stridx(v:val, a:prefix) == 0')
+		endif
+	else
+		let l:start = s:LowerBound(s:words, a:prefix)
+		let l:end = s:LowerBound(s:words, a:prefix . '~')
+		let s:last_matches = (l:start < l:end) ? s:words[l:start : l:end - 1] : []
+
+		call filter(s:last_matches, 's:counts[v:val] >= s:min_count')
+		call sort(s:last_matches, function('s:CompareCounts'))
 	endif
-	
-	let l:start = s:LowerBound(s:words, a:prefix)
-	let l:end = s:LowerBound(s:words, a:prefix . '~')
-	let l:matches = (l:start < l:end) ? s:words[l:start : l:end - 1] : []
-
-	call filter(l:matches, 's:counts[v:val] => s:min_count')
-	call sort(l:matches, function('s:CompareCounts'))
-
-	let l:top = l:sorted[: s:max_suggestions - 1]
 
 	let s:last_prefix = a:prefix
-	let s:last_results = l:top
-	return s:last_results
+	return s:last_matches[: s:max_suggestions - 1]
 endfunction
 
