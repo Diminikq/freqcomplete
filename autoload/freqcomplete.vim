@@ -47,9 +47,10 @@ function! s:SeedCounts() abort
 		return
 	endif
 
-	for l:word in readfile(dict_file)
-		if !empty(l:word)
-			let s:counts[l:word] = s:min_count;
+	for l:line in readfile(s:dict_file)
+		let l:word = tolower(get(split(l:line), 0, ''))
+		if l:word =~# '^\a\{2,}$'
+			let s:counts[l:word] = s:min_count
 		endif
 	endfor
 	call s:SaveCounts()
@@ -58,7 +59,7 @@ endfunction
 function! s:Init() abort
 	call s:LoadCounts()
 	" seed if counts is empty
-	if empty(s:counts_file)
+	if empty(s:counts)
 		call s:SeedCounts()
 	endif
 	let s:words = sort(keys(s:counts))
@@ -69,7 +70,7 @@ function! s:CountWord() abort
 	let l:word = matchstr(l:before, '\k\+$')
 
 	if l:word =~# '^\a\{2,}$'
-		call s:Record(l:word)
+		call s:Record(tolower(l:word))
 	endif
 endfunction
 
@@ -97,7 +98,7 @@ function! s:LowerBound(list, target) abort
 endfunction
 
 function! s:CompareCounts(a, b) abort
-	return s:counts[a:a] - s:counts[a:b]
+	return s:counts[a:b] - s:counts[a:a]
 endfunction
 
 function! s:GetTopMatches(prefix) abort
