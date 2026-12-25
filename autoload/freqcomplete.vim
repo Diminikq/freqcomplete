@@ -133,28 +133,30 @@ function! s:ShowSuggestions() abort
 	if strlen(l:prefix) < 2
 		return
 	endif
-
 	let l:matches = s:GetTopMatches(tolower(l:prefix))
+	" build the menu, keep what's typed
 	let l:items = map(copy(l:matches), 'l:prefix . strpart(v:val, strlen(l:prefix))')
-
+	" open the menu
 	call complete(col('.') - strlen(l:prefix), l:items)
 endfunction
 
+" bind functions to events
 function! freqcomplete#enable() abort
 	augroup freqcomplete_buff
 		autocmd! * <buffer>
 		autocmd InsertCharPre <buffer> if v:char !~# '\k' | call s:CountWord() | endif
 		autocmd InsertLeavePre <buffer> call s:CountWord()
-		autocmd TextChangedI, TextChangedP <buffer> call s:ShowSuggestions()
+		autocmd TextChangedI,TextChangedP <buffer> call s:ShowSuggestions()
 	augroup END
 
 	setlocal completeopt=menu,menuone,noinsert,noselect
 	setlocal shortmess+=c
 endfunction
 
+
+call s:Init()
 augroup freqcomplete
 	autocmd!
 	autocmd VimLeavePre * if !empty(s:counts) | call s:SaveCounts() | endif
 augroup END
 
-call s:Init()
